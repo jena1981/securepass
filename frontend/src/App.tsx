@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage'
 import Dashboard from './pages/Dashboard'
 import Users from './pages/Users'
 import Credentials from './pages/Credentials'
+import Groups from './pages/Groups'
 import Profile from './pages/Profile'
 import Layout from './components/Layout'
 
@@ -41,6 +42,7 @@ function AppContent() {
           <Route index element={<Navigate to="/credentials" />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="credentials" element={<Credentials />} />
+          <Route path="groups" element={<Groups />} />
           <Route path="users" element={<AdminRoute><Users /></AdminRoute>} />
           <Route path="profile" element={<Profile />} />
         </Route>

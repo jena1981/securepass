@@ -9,6 +9,8 @@ import { generalRateLimit, validateInput } from './middleware/security';
 import authRoutes from './routes/auth';
 import usersRoutes from './routes/users';
 import credentialsRoutes from './routes/credentials';
+import groupsRoutes from './routes/groups';
+import sharingRoutes from './routes/sharing';
 
 dotenv.config();
 
@@ -48,6 +50,8 @@ app.use(validateInput);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/credentials', credentialsRoutes);
+app.use('/api/groups', groupsRoutes);
+app.use('/api/sharing', sharingRoutes);
 
 app.get('/api/health', async (req, res) => {
   try {

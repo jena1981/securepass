@@ -1,7 +1,11 @@
 {
   "permissions": {
     "allow": [
-      "Bash(sudo -u postgres:*)"
+      "Bash(sudo -u postgres:*)",
+      "Bash(curl:*)",
+      "Bash(chmod:*)",
+      "Bash(./test_api.sh:*)",
+      "Bash(./test_user_sharing.sh:*)"
     ],
     "deny": [],
     "ask": []

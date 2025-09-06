@@ -6,7 +6,8 @@ import {
   Users, 
   BarChart3, 
   User,
-  LogOut 
+  LogOut,
+  UserCheck
 } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -16,6 +17,7 @@ export default function Sidebar() {
   const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: BarChart3 },
     { name: 'Credentials', href: '/credentials', icon: Key },
+    { name: 'Groups', href: '/groups', icon: UserCheck },
     ...(user?.role === 'ADMIN' ? [
       { name: 'Users', href: '/users', icon: Users },
     ] : []),

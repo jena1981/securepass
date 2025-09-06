@@ -28,6 +28,17 @@ enum CredentialType {
   CUSTOM
 }
 
+enum SharePermission {
+  VIEWER
+  EDITOR
+  OWNER
+}
+
+enum ShareType {
+  USER
+  GROUP
+}
+
 model User {
   id          String   @id @default(cuid())
   email       String   @unique
@@ -40,8 +51,18 @@ model User {
   createdBy   String?
   lastLoginAt DateTime?
 
+  // Owned credentials
   credentials Credential[]
   auditLogs   AuditLog[]
+  
+  // Group memberships
+  groupMemberships GroupMember[]
+  
+  // Groups owned (admins of groups)
+  ownedGroups Group[] @relation("GroupOwner")
+  
+  // Shared credentials received
+  sharedCredentials CredentialShare[]
 
   @@map("users")
 }
@@ -61,6 +82,9 @@ model Credential {
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Sharing relationships
+  shares CredentialShare[]
 
   @@map("credentials")
 }
@@ -78,4 +102,66 @@ model AuditLog {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("audit_logs")
+}
+
+model Group {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Group owner (admin who created the group)
+  ownerId String
+  owner   User   @relation("GroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  
+  // Group members
+  members GroupMember[]
+  
+  // Shared credentials for this group
+  sharedCredentials CredentialShare[]
+
+  @@map("groups")
+}
+
+model GroupMember {
+  id        String   @id @default(cuid())
+  joinedAt  DateTime @default(now())
+  isActive  Boolean  @default(true)
+  
+  // User in the group
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Group membership
+  groupId String
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, groupId])
+  @@map("group_members")
+}
+
+model CredentialShare {
+  id         String          @id @default(cuid())
+  permission SharePermission @default(VIEWER)
+  shareType  ShareType
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  
+  // Credential being shared
+  credentialId String
+  credential   Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  
+  // Shared with user (for USER shareType)
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Shared with group (for GROUP shareType)
+  groupId String?
+  group   Group?  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  
+  @@unique([credentialId, userId])
+  @@unique([credentialId, groupId])
+  @@map("credential_shares")
 }

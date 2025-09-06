@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Eye, Edit, Trash2, Copy, Key, ExternalLink } from 'lucide-react'
+import { Plus, Search, Eye, Edit, Trash2, Copy, Key, ExternalLink, Share, Users, User } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import CredentialModal from '../components/CredentialModal'
+import ShareCredentialModal from '../components/ShareCredentialModal'
 
 interface Credential {
   id: string
@@ -23,10 +24,13 @@ interface CredentialWithPassword extends Credential {
 
 export default function Credentials() {
   const [credentials, setCredentials] = useState<Credential[]>([])
+  const [sharedCredentials, setSharedCredentials] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedType, setSelectedType] = useState('')
+  const [activeTab, setActiveTab] = useState<'my' | 'shared'>('my')
   const [modalOpen, setModalOpen] = useState(false)
+  const [shareModalOpen, setShareModalOpen] = useState(false)
   const [selectedCredential, setSelectedCredential] = useState<Credential | null>(null)
   const [credentialTypes, setCredentialTypes] = useState<Array<{ value: string; label: string }>>([])
 
@@ -54,9 +58,33 @@ export default function Credentials() {
     }
   }
 
+  const fetchSharedCredentials = async () => {
+    try {
+      const response = await axios.get('/sharing/received')
+      if (response.data.success) {
+        const allShared = [
+          ...response.data.userShares.map((share: any) => ({
+            ...share,
+            sourceType: 'user',
+            sourceName: `Shared by ${share.credential.user.username}`
+          })),
+          ...response.data.groupShares.map((share: any) => ({
+            ...share,
+            sourceType: 'group', 
+            sourceName: `Shared via ${share.group.name}`
+          }))
+        ]
+        setSharedCredentials(allShared)
+      }
+    } catch (error) {
+      console.error('Failed to load shared credentials')
+    }
+  }
+
   useEffect(() => {
     fetchCredentials()
     fetchCredentialTypes()
+    fetchSharedCredentials()
   }, [])
 
   const filteredCredentials = credentials.filter(credential => {
@@ -80,9 +108,18 @@ export default function Credentials() {
     setModalOpen(true)
   }
 
-  const handleViewPassword = async (credentialId: string) => {
+  const handleShareCredential = (credential: Credential) => {
+    setSelectedCredential(credential)
+    setShareModalOpen(true)
+  }
+
+  const handleViewPassword = async (credentialId: string, isShared = false) => {
     try {
-      const response = await axios.get(`/credentials/${credentialId}`)
+      const endpoint = isShared 
+        ? `/sharing/credentials/${credentialId}/access`
+        : `/credentials/${credentialId}`
+      
+      const response = await axios.get(endpoint)
       if (response.data.success) {
         const credential: CredentialWithPassword = response.data.credential
         navigator.clipboard.writeText(credential.password)
@@ -115,6 +152,12 @@ export default function Credentials() {
   const handleCredentialSaved = () => {
     setModalOpen(false)
     fetchCredentials()
+  }
+
+  const handleShareSaved = () => {
+    setShareModalOpen(false)
+    fetchCredentials() // Refresh in case sharing affects main list
+    fetchSharedCredentials()
   }
 
   const getTypeLabel = (type: string) => {
@@ -200,7 +243,35 @@ export default function Credentials() {
         </select>
       </div>
 
-      {/* Credentials Grid */}
+      {/* Tabs */}
+      <div className="mb-6">
+        <div className="border-b border-gray-200">
+          <nav className="-mb-px flex space-x-8">
+            <button
+              onClick={() => setActiveTab('my')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'my'
+                  ? 'border-primary-500 text-primary-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              My Credentials ({credentials.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('shared')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'shared'
+                  ? 'border-primary-500 text-primary-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              Shared with Me ({sharedCredentials.length})
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      {/* Credentials Content */}
       {filteredCredentials.length === 0 ? (
         <div className="text-center py-12">
           <Key className="h-12 w-12 text-gray-400 mx-auto mb-4" />
