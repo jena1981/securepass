@@ -317,7 +317,7 @@ FRONTEND_URL="http://localhost:5173"
 
 ## 📞 Support
 
-- 📧 Email: support@yourcompany.com
+- 📧 Email: valerio.franconi0@gmail.com
 - 🐛 Issues: [GitHub Issues](https://github.com/yourusername/securepass/issues)
 - 📖 Wiki: [GitHub Wiki](https://github.com/yourusername/securepass/wiki)
 
