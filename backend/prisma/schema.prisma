@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum CredentialType {
+  VCENTER
+  ACTIVE_DIRECTORY
+  DATABASE_MYSQL
+  DATABASE_POSTGRES
+  DATABASE_MSSQL
+  WINDOWS_SERVER
+  LINUX_SERVER
+  NETWORK_DEVICE
+  WEB_APPLICATION
+  EMAIL_SERVER
+  BACKUP_SYSTEM
+  MONITORING_TOOL
+  CUSTOM
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  username    String   @unique
+  password    String
+  role        UserRole @default(USER)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String?
+  lastLoginAt DateTime?
+
+  credentials Credential[]
+  auditLogs   AuditLog[]
+
+  @@map("users")
+}
+
+model Credential {
+  id               String         @id @default(cuid())
+  title            String
+  type             CredentialType
+  username         String
+  encryptedPassword String
+  url              String?
+  notes            String?
+  tags             String[]
+  lastUsed         DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("credentials")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  resource  String
+  details   Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("audit_logs")
+}
